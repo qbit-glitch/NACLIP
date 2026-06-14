@@ -82,14 +82,35 @@ class VisionTransformer(nn.Module):
 
         self.arch, self.attn_strategy, self.gaussian_std = None, None, 0
         self.addition_cache = dict()
+        self.anomaly_repair, self.ml_layers, self.ml_alpha = False, [], 0.5
+        self.scope_layers, self.scope_tau = [], 1.0
 
     # nonly: Neighbourhood Only, kk: KK-Similarity, csa: SCLIP, vanilla: CLIP
-    def set_params(self, arch, attn_strategy, gaussian_std):
+    def set_params(self, arch, attn_strategy, gaussian_std,
+                   anomaly_repair=False, ml_layers='', ml_alpha=0.5,
+                   scope_layers='', scope_tau=1.0):
         assert arch in ['reduced', 'vanilla']
         assert attn_strategy in ['naclip', 'nonly', 'kk', 'csa', 'vanilla']
         assert attn_strategy != 'csa' or arch == 'vanilla'
         assert gaussian_std > 0 or attn_strategy not in ['naclip', 'nonly']
         self.arch, self.attn_strategy, self.gaussian_std = arch, attn_strategy, gaussian_std
+        # Ablation levers; all defaults reproduce the original NACLIP behaviour exactly
+        self.anomaly_repair = bool(anomaly_repair)
+        self.ml_layers = self._parse_layers(ml_layers)
+        self.ml_alpha = float(ml_alpha)
+        self.scope_layers = self._parse_layers(scope_layers)
+        self.scope_tau = float(scope_tau)
+
+    @staticmethod
+    def _parse_layers(spec) -> list:
+        """'4-9' -> [4..9]; '4,6,8' -> [4, 6, 8]; '' -> []. Block indices into resblocks."""
+        if not spec:
+            return []
+        spec = str(spec)
+        if '-' in spec:
+            lo, hi = spec.split('-')
+            return list(range(int(lo), int(hi) + 1))
+        return sorted(int(s) for s in spec.split(','))
 
     def forward(self, x: torch.Tensor, return_all=False):
         B, nc, w, h = x.shape
@@ -109,14 +130,22 @@ class VisionTransformer(nn.Module):
         x = self.ln_pre(x)
 
         x = x.permute(1, 0, 2)  # NLD -> LND
-        for blk in self.transformer.resblocks[:-1]:
+        cache_layers = set(self.ml_layers) | set(self.scope_layers)
+        inter_qk = dict()
+        for i, blk in enumerate(self.transformer.resblocks[:-1]):
+            if i in cache_layers:
+                inter_qk[i] = self._block_qk(blk, x)
             x = blk(x)
+        if self.anomaly_repair:
+            x = self._repair_anomalies(x, n_patches)
+        inter_attn = self._aggregate_attn(inter_qk, self.ml_layers) if self.ml_layers else None
+        scope = self._affinity_scope(inter_qk, self.scope_layers, B) if self.scope_layers else None
         blk = self.transformer.resblocks[-1]
         if self.arch == 'vanilla':  # If attn_strategy is also 'vanilla', custom_attn acts the same as vanilla CLIP attn
-            x = x + self.custom_attn(blk.attn, blk.ln_1(x), n_patches)
+            x = x + self.custom_attn(blk.attn, blk.ln_1(x), n_patches, inter_attn=inter_attn, scope=scope)
             x = x + blk.mlp(blk.ln_2(x))
         elif self.arch == 'reduced':
-            x = self.custom_attn(blk.attn, blk.ln_1(x), n_patches)
+            x = self.custom_attn(blk.attn, blk.ln_1(x), n_patches, inter_attn=inter_attn, scope=scope)
         else:
             raise NotImplemented
 
@@ -175,7 +204,76 @@ class VisionTransformer(nn.Module):
             out = torch.hstack([torch.zeros((dim1 * dim2 + 1, 1)), v_adjusted])
         return out
 
-    def custom_attn(self, attn_layer, x, n_patches, return_attn=False, with_attn=False):
+    @staticmethod
+    def _block_qk(blk, x):
+        """q, k of `blk`'s attention for input x (LND), shaped (bsz * heads, tokens, head_dim)."""
+        y = blk.ln_1(x)
+        num_tokens, bsz, embed_dim = y.size()
+        num_heads = blk.attn.num_heads
+        head_dim = embed_dim // num_heads
+        q, k, _ = F.linear(y, blk.attn.in_proj_weight, blk.attn.in_proj_bias).chunk(3, dim=-1)
+        q = q.contiguous().view(-1, bsz * num_heads, head_dim).transpose(0, 1)
+        k = k.contiguous().view(-1, bsz * num_heads, head_dim).transpose(0, 1)
+        return q, k
+
+    @staticmethod
+    def _aggregate_attn(inter_qk, layers):
+        """Layer-mean of softmax((qq^T + kk^T)/2 * scale), per head (ResCLIP-RCS style).
+
+        Returns (bsz * heads, tokens, tokens), matching custom_attn's attention shape.
+        """
+        attns = []
+        for i in layers:
+            q, k = inter_qk[i]
+            scale = q.shape[-1] ** -0.5
+            logits = (torch.bmm(q, q.transpose(1, 2)) + torch.bmm(k, k.transpose(1, 2))) * (scale / 2)
+            attns.append(F.softmax(logits, dim=-1))
+        return torch.stack(attns).mean(0)
+
+    def _affinity_scope(self, inter_qk, layers, bsz):
+        """Soft scope gate in (0, 1] from intermediate kk^T cosine affinities (self-scoped attention).
+
+        Returns (bsz, tokens, tokens); rows are min-max normalised then sharpened by scope_tau.
+        """
+        sims = []
+        for i in layers:
+            _, k = inter_qk[i]
+            heads = k.shape[0] // bsz
+            kn = k / k.norm(dim=-1, keepdim=True).clamp_min(1e-6)
+            sim = torch.bmm(kn, kn.transpose(1, 2))
+            sims.append(sim.view(bsz, heads, *sim.shape[-2:]).mean(1))
+        s = torch.stack(sims).mean(0)
+        s_min, s_max = s.amin(dim=-1, keepdim=True), s.amax(dim=-1, keepdim=True)
+        s = (s - s_min) / (s_max - s_min).clamp_min(1e-6)
+        return s.pow(self.scope_tau)
+
+    def _repair_anomalies(self, x, n_patches, mad_factor=5.0):
+        """Replace high-norm outlier patch tokens with their 3x3 neighbourhood mean (SC-CLIP style).
+
+        x is LND with CLS at index 0; outliers detected per image via median + mad_factor * MAD.
+        """
+        patches = x[1:]  # (P, B, D)
+        p, bsz, dim = patches.shape
+        h, w = n_patches
+        norms = patches.norm(dim=-1)  # (P, B)
+        med = norms.median(dim=0, keepdim=True).values
+        mad = (norms - med).abs().median(dim=0, keepdim=True).values
+        outlier = norms > med + mad_factor * mad.clamp_min(1e-6)  # (P, B)
+        if not outlier.any():
+            return x
+        feat = patches.permute(1, 2, 0).reshape(bsz, dim, h, w)
+        valid = (~outlier).T.to(feat.dtype).reshape(bsz, 1, h, w)
+        kernel = torch.ones(1, 1, 3, 3, dtype=feat.dtype, device=feat.device)
+        neigh_sum = F.conv2d((feat * valid).reshape(bsz * dim, 1, h, w), kernel, padding=1)
+        neigh_cnt = F.conv2d(valid, kernel, padding=1).clamp_min(1.0)
+        repaired = neigh_sum.reshape(bsz, dim, h, w) / neigh_cnt
+        feat = torch.where(valid.bool(), feat, repaired)
+        x = x.clone()
+        x[1:] = feat.reshape(bsz, dim, p).permute(2, 0, 1)
+        return x
+
+    def custom_attn(self, attn_layer, x, n_patches, return_attn=False, with_attn=False,
+                    inter_attn=None, scope=None):
         num_heads = attn_layer.num_heads
         num_tokens, bsz, embed_dim = x.size()
         head_dim = embed_dim // num_heads
@@ -204,7 +302,12 @@ class VisionTransformer(nn.Module):
                 raise NotImplemented
 
             attn_weights += omega
+            if scope is not None:
+                gate = torch.repeat_interleave(scope.to(attn_weights.dtype), num_heads, dim=0)
+                attn_weights = attn_weights + torch.log(gate.clamp_min(1e-6))
             attn_weights = F.softmax(attn_weights, dim=-1)
+            if inter_attn is not None:
+                attn_weights = (1 - self.ml_alpha) * attn_weights + self.ml_alpha * inter_attn.to(attn_weights.dtype)
 
         elif self.attn_strategy == 'csa':
             q_attn = torch.bmm(q, q.transpose(1, 2)) * scale

@@ -7,7 +7,7 @@ model = dict(
 
 # dataset settings
 dataset_type = 'CityscapesDataset'
-data_root = ''
+data_root = '/Volumes/code_files/datasets/cityscapes'
 
 test_pipeline = [
     dict(type='LoadImageFromFile'),

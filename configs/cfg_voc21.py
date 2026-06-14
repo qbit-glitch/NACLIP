@@ -9,7 +9,7 @@ model = dict(
 
 # dataset settings
 dataset_type = 'PascalVOCDataset'
-data_root = ''
+data_root = '/Users/qbit-glitch/Desktop/coding-projects/research_papers/segmentation/datasets/VOCdevkit/VOC2012'
 
 test_pipeline = [
     dict(type='LoadImageFromFile'),

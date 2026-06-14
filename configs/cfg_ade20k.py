@@ -7,7 +7,7 @@ model = dict(
 
 # dataset settings
 dataset_type = 'ADE20KDataset'
-data_root = ''
+data_root = '/Users/qbit-glitch/Desktop/coding-projects/research_papers/segmentation/datasets/ADEChallengeData2016'
 
 test_pipeline = [
     dict(type='LoadImageFromFile'),
