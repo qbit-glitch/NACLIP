@@ -8,7 +8,7 @@ model = dict(
 
 # dataset settings
 dataset_type = 'COCOObjectDataset'
-data_root = ''
+data_root = '/Users/qbit-glitch/Desktop/coding-projects/research_papers/segmentation/datasets/coco'
 
 test_pipeline = [
     dict(type='LoadImageFromFile'),

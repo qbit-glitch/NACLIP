@@ -1,0 +1,242 @@
+[
+  {
+    "exp_id": "M1.base.voc20",
+    "group": "M1_main",
+    "benchmark": "voc20",
+    "overrides": "",
+    "pamr": "off",
+    "smoke": 0,
+    "miou": 79.69,
+    "status": "ok"
+  },
+  {
+    "exp_id": "M1.cglobal.voc20",
+    "group": "M1_main",
+    "benchmark": "voc20",
+    "overrides": "ml_layers=4-9,ml_alpha=0.5,prop_beta=0.8,prop_iters=10,prop_knn=16,prop_global=1",
+    "pamr": "off",
+    "smoke": 0,
+    "miou": 84.41,
+    "status": "ok"
+  },
+  {
+    "exp_id": "M1.base.voc21",
+    "group": "M1_main",
+    "benchmark": "voc21",
+    "overrides": "",
+    "pamr": "off",
+    "smoke": 0,
+    "miou": 58.87,
+    "status": "ok"
+  },
+  {
+    "exp_id": "M1.cglobal.voc21",
+    "group": "M1_main",
+    "benchmark": "voc21",
+    "overrides": "ml_layers=4-9,ml_alpha=0.5,prop_beta=0.8,prop_iters=10,prop_knn=16,prop_global=1",
+    "pamr": "off",
+    "smoke": 0,
+    "miou": 61.05,
+    "status": "ok"
+  },
+  {
+    "exp_id": "M1.base.ade20k",
+    "group": "M1_main",
+    "benchmark": "ade20k",
+    "overrides": "",
+    "pamr": "off",
+    "smoke": 0,
+    "miou": 17.42,
+    "status": "ok"
+  },
+  {
+    "exp_id": "M1.cglobal.ade20k",
+    "group": "M1_main",
+    "benchmark": "ade20k",
+    "overrides": "ml_layers=4-9,ml_alpha=0.5,prop_beta=0.8,prop_iters=10,prop_knn=16,prop_global=1",
+    "pamr": "off",
+    "smoke": 0,
+    "miou": 18.83,
+    "status": "ok"
+  },
+  {
+    "exp_id": "M1.base.cityscapes",
+    "group": "M1_main",
+    "benchmark": "cityscapes",
+    "overrides": "",
+    "pamr": "off",
+    "smoke": 0,
+    "miou": 35.54,
+    "status": "ok"
+  },
+  {
+    "exp_id": "M1.cglobal.cityscapes",
+    "group": "M1_main",
+    "benchmark": "cityscapes",
+    "overrides": "ml_layers=4-9,ml_alpha=0.5,prop_beta=0.8,prop_iters=10,prop_knn=16,prop_global=1",
+    "pamr": "off",
+    "smoke": 0,
+    "miou": 37.04,
+    "status": "ok"
+  },
+  {
+    "exp_id": "M1.base.coco_object",
+    "group": "M1_main",
+    "benchmark": "coco_object",
+    "overrides": "",
+    "pamr": "off",
+    "smoke": 0,
+    "miou": 33.15,
+    "status": "ok"
+  },
+  {
+    "exp_id": "M1.cglobal.coco_object",
+    "group": "M1_main",
+    "benchmark": "coco_object",
+    "overrides": "ml_layers=4-9,ml_alpha=0.5,prop_beta=0.8,prop_iters=10,prop_knn=16,prop_global=1",
+    "pamr": "off",
+    "smoke": 0,
+    "miou": 35.95,
+    "status": "ok"
+  },
+  {
+    "exp_id": "M1.base.coco_stuff164k",
+    "group": "M1_main",
+    "benchmark": "coco_stuff164k",
+    "overrides": "",
+    "pamr": "off",
+    "smoke": 0,
+    "miou": 23.31,
+    "status": "ok"
+  },
+  {
+    "exp_id": "M1.cglobal.coco_stuff164k",
+    "group": "M1_main",
+    "benchmark": "coco_stuff164k",
+    "overrides": "ml_layers=4-9,ml_alpha=0.5,prop_beta=0.8,prop_iters=10,prop_knn=16,prop_global=1",
+    "pamr": "off",
+    "smoke": 0,
+    "miou": 25.75,
+    "status": "ok"
+  },
+  {
+    "exp_id": "M1.base.context59",
+    "group": "M1_main",
+    "benchmark": "context59",
+    "overrides": "",
+    "pamr": "off",
+    "smoke": 0,
+    "miou": 35.19,
+    "status": "ok"
+  },
+  {
+    "exp_id": "M1.cglobal.context59",
+    "group": "M1_main",
+    "benchmark": "context59",
+    "overrides": "ml_layers=4-9,ml_alpha=0.5,prop_beta=0.8,prop_iters=10,prop_knn=16,prop_global=1",
+    "pamr": "off",
+    "smoke": 0,
+    "miou": 38.19,
+    "status": "ok"
+  },
+  {
+    "exp_id": "M1.base.context60",
+    "group": "M1_main",
+    "benchmark": "context60",
+    "overrides": "",
+    "pamr": "off",
+    "smoke": 0,
+    "miou": 33.37,
+    "status": "ok"
+  },
+  {
+    "exp_id": "M1.cglobal.context60",
+    "group": "M1_main",
+    "benchmark": "context60",
+    "overrides": "ml_layers=4-9,ml_alpha=0.5,prop_beta=0.8,prop_iters=10,prop_knn=16,prop_global=1",
+    "pamr": "off",
+    "smoke": 0,
+    "miou": 35.98,
+    "status": "ok"
+  },
+  {
+    "exp_id": "M2.L2.voc20",
+    "group": "M2_ablation",
+    "benchmark": "voc20",
+    "overrides": "ml_layers=4-9,ml_alpha=0.5",
+    "pamr": "off",
+    "smoke": 0,
+    "miou": 81.68,
+    "status": "ok"
+  },
+  {
+    "exp_id": "M2.L4.voc20",
+    "group": "M2_ablation",
+    "benchmark": "voc20",
+    "overrides": "prop_beta=0.8,prop_iters=10,prop_knn=16",
+    "pamr": "off",
+    "smoke": 0,
+    "miou": 82.78,
+    "status": "ok"
+  },
+  {
+    "exp_id": "M2.L2.ade20k",
+    "group": "M2_ablation",
+    "benchmark": "ade20k",
+    "overrides": "ml_layers=4-9,ml_alpha=0.5",
+    "pamr": "off",
+    "smoke": 0,
+    "miou": 17.25,
+    "status": "ok"
+  },
+  {
+    "exp_id": "M2.L4.ade20k",
+    "group": "M2_ablation",
+    "benchmark": "ade20k",
+    "overrides": "prop_beta=0.8,prop_iters=10,prop_knn=16",
+    "pamr": "off",
+    "smoke": 0,
+    "miou": 18.37,
+    "status": "ok"
+  },
+  {
+    "exp_id": "M3.L5.voc20",
+    "group": "M3_injection",
+    "benchmark": "voc20",
+    "overrides": "scope_layers=4-9,scope_tau=2.0",
+    "pamr": "off",
+    "smoke": 0,
+    "miou": 75.11,
+    "status": "ok"
+  },
+  {
+    "exp_id": "M3.L5.ade20k",
+    "group": "M3_injection",
+    "benchmark": "ade20k",
+    "overrides": "scope_layers=4-9,scope_tau=2.0",
+    "pamr": "off",
+    "smoke": 0,
+    "miou": 16.26,
+    "status": "ok"
+  },
+  {
+    "exp_id": "M4.cglobal_pamr.voc20",
+    "group": "M4_pamr",
+    "benchmark": "voc20",
+    "overrides": "ml_layers=4-9,ml_alpha=0.5,prop_beta=0.8,prop_iters=10,prop_knn=16,prop_global=1",
+    "pamr": "on",
+    "smoke": 0,
+    "miou": 85.62,
+    "status": "ok"
+  },
+  {
+    "exp_id": "M4.cglobal_pamr.voc21",
+    "group": "M4_pamr",
+    "benchmark": "voc21",
+    "overrides": "ml_layers=4-9,ml_alpha=0.5,prop_beta=0.8,prop_iters=10,prop_knn=16,prop_global=1",
+    "pamr": "on",
+    "smoke": 0,
+    "miou": null,
+    "status": "failed"
+  }
+]

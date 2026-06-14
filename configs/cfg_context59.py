@@ -7,7 +7,7 @@ model = dict(
 
 # dataset settings
 dataset_type = 'PascalContext59Dataset'
-data_root = ''
+data_root = '/Users/qbit-glitch/Desktop/coding-projects/research_papers/segmentation/datasets/VOCdevkit/VOC2010'
 
 test_pipeline = [
     dict(type='LoadImageFromFile'),
